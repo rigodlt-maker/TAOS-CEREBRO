@@ -38,7 +38,7 @@ function revisar<T>(r: { data: T; error: { message: string } | null }): T {
   return r.data;
 }
 
-const COLUMNAS_DOC = "id, nombre, ruta_storage, tipo_archivo, categoria, tipo_documento, estado_procesamiento, error_procesamiento, created_at, document_facts(*)";
+const COLUMNAS_DOC = "id, nombre, ruta_storage, tipo_archivo, categoria, tipo_documento, estado_procesamiento, error_procesamiento, created_at, document_facts!document_facts_document_id_fkey(*)";
 
 // Todas las consultas filtran por user_id además de RLS (los crons usan la llave secreta, que se salta RLS)
 export function repoSupabase(db: SupabaseClient, usuario: string): Repo {
