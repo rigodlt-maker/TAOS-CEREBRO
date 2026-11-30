@@ -1,6 +1,6 @@
 {
-  "huella": "46aadf234166774e6bf835bd945884eafa80029c8b81004639d772be4cfec9d1",
-  "fecha": "2026-11-29",
+  "huella": "99d4db8810dc6ec10b84b225dc6d9f35ae146f7dd302d70ad85bd441cd4f583f",
+  "fecha": "2026-11-30",
   "archivos": {
     "app/(app)/biblioteca/page.tsx": "7c826405a1e0",
     "app/(app)/cuenta/drive/acciones.ts": "82aa54b60d93",
@@ -135,7 +135,7 @@
     "public/icono-maskable-512.png": "6a78ad280027",
     "public/sw.js": "4ba13b6a1968",
     "scripts/instalar.cjs": "854592336367",
-    "scripts/integridad.cjs": "0abab53c36b1",
+    "scripts/integridad.cjs": "10e98ba80ec7",
     "supabase/instalar.sql": "12e317a15ab4",
     "supabase/migrations/0001_esquema.sql": "b9f29470ef2e",
     "supabase/migrations/0002_drive.sql": "87b9bf8af6de",
@@ -143,7 +143,6 @@
     "supabase/migrations/0004_mis_documentos.sql": "602718630937",
     "supabase/migrations/0020_nube_duenos.sql": "3fc67676a589",
     "supabase/migrations/0021_nube_claves.sql": "d371c68e673e",
-    "tsconfig.json": "42e5282ba3b2",
-    "vercel.json": "216a0f95aeff"
+    "tsconfig.json": "42e5282ba3b2"
   }
 }

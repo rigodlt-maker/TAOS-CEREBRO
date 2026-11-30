@@ -8,7 +8,9 @@ const path = require("node:path");
 
 const RAIZ = path.join(__dirname, "..");
 const CARPETAS = ["app", "components", "lib", "public", "scripts", "supabase"];
-const ARCHIVOS = ["proxy.ts", "next.config.ts", "package.json", "vercel.json", "postcss.config.mjs", "tsconfig.json"];
+// vercel.json NO entra: Vercel lo reescribe al construir (lo confirmó el registro del build, 29 nov 2026), y eso
+// hacía que TODAS las copias dijeran «Versión modificada» sin que nadie cambiara nada.
+const ARCHIVOS = ["proxy.ts", "next.config.ts", "package.json", "postcss.config.mjs", "tsconfig.json"];
 const SELLO = path.join(RAIZ, "taos-sello.json");
 
 function archivos() {
