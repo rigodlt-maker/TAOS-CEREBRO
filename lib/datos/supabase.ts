@@ -162,9 +162,13 @@ export function repoSupabase(db: SupabaseClient, usuario: string): Repo {
     },
 
     async reservarPregunta(pregunta, tipo) {
-      // «tipo» solo existe en el servidor de Nube (supabase/nube/planes.sql); en tu versión propia no hay límites
-      const fila = revisar(await db.from("questions").insert({ user_id: usuario, pregunta, respuesta: "", ...(esNube() ? { tipo } : {}) }).select("id").single());
-      return (fila as { id: string }).id;
+      // «tipo» solo existe en el servidor de Nube (supabase/nube/planes.sql); en tu versión propia no hay límites.
+      // Si el servidor de Nube todavía no tiene esa columna (SQL de planes sin correr), se guarda sin ella.
+      const insertar = (conTipo: boolean) =>
+        db.from("questions").insert({ user_id: usuario, pregunta, respuesta: "", ...(conTipo ? { tipo } : {}) }).select("id").single();
+      let r = await insertar(esNube());
+      if (r.error && esNube() && /\btipo\b/.test(r.error.message) && /column|schema cache/i.test(r.error.message)) r = await insertar(false);
+      return (revisar(r) as { id: string }).id;
     },
 
     async completarPregunta(id, respuesta, citas) {

@@ -1,5 +1,5 @@
 {
-  "huella": "b9d7c982e9e521fe32dd61f7c0c038aa3bedc3ea5989ff6010de30746d583824",
+  "huella": "508ff8d671aa7e1fa89686b58636bac97efc92433487a8c1e1fbe9ec8651425b",
   "fecha": "2026-12-03",
   "archivos": {
     "app/(app)/biblioteca/page.tsx": "7c826405a1e0",
@@ -86,7 +86,7 @@
     "lib/datos-personales.ts": "e254236b5cb3",
     "lib/datos/memoria.ts": "e405c120a8b7",
     "lib/datos/repo.ts": "959632469a93",
-    "lib/datos/supabase.ts": "cb03011645c4",
+    "lib/datos/supabase.ts": "4c4d3d548bcc",
     "lib/destinos.ts": "3e72ad2eeaad",
     "lib/drive.ts": "2cdde9b5aba8",
     "lib/ejemplos.ts": "03010d2d74f8",
