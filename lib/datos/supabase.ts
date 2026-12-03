@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Documento, DocumentoDrive, Ficha, Fragmento, Nota, Pagina, Pregunta, SuscripcionPush } from "../tipos";
 import type { Repo, TarjetaAdministrador } from "./repo";
 import type { Marca } from "../mis-documentos";
+import { esNube } from "../modo";
 
 // La tabla todavía no existe: falta correr el SQL nuevo (se avisa en la pantalla, sin romper la app)
 const faltaTabla = (m: string) => /does not exist|schema cache|relation/i.test(m);
@@ -160,8 +161,14 @@ export function repoSupabase(db: SupabaseClient, usuario: string): Repo {
       revisar(await db.from("notes").delete().eq("user_id", usuario).eq("id", id));
     },
 
-    async guardarPregunta(pregunta, respuesta, citas) {
-      revisar(await db.from("questions").insert({ user_id: usuario, pregunta, respuesta, documentos_citados: citas }));
+    async reservarPregunta(pregunta, tipo) {
+      // «tipo» solo existe en el servidor de Nube (supabase/nube/planes.sql); en tu versión propia no hay límites
+      const fila = revisar(await db.from("questions").insert({ user_id: usuario, pregunta, respuesta: "", ...(esNube() ? { tipo } : {}) }).select("id").single());
+      return (fila as { id: string }).id;
+    },
+
+    async completarPregunta(id, respuesta, citas) {
+      revisar(await db.from("questions").update({ respuesta, documentos_citados: citas }).eq("user_id", usuario).eq("id", id));
     },
 
     async preguntas(limite = 20) {

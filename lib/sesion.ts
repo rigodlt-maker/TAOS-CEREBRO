@@ -5,8 +5,10 @@ import type { Repo } from "./datos/repo";
 import { repoSupabase } from "./datos/supabase";
 import { correoPermitido, supabaseConfigurado } from "./supabase/config";
 import { clienteServidor } from "./supabase/servidor";
-import { conCandado } from "./candado";
+import { conPlan } from "./candado";
 import { esNube } from "./modo";
+import type { Plan } from "./planes";
+import { registrar, registrarActividad } from "./piloto";
 import { suscripcionDe } from "./suscripcion-servidor";
 import { clienteAdmin } from "./supabase/admin";
 
@@ -18,8 +20,13 @@ export const obtenerRepo = cache(async (): Promise<Repo> => {
   if (!data?.claims?.sub) redirect("/login");
   if (!correoPermitido(data.claims.email as string | undefined)) redirect("/acceso-denegado");
   const repo = repoSupabase(db, data.claims.sub);
-  // Nube F4: sin suscripción vigente, solo lectura (la suscripción se lee con la llave secreta y TU user_id)
-  if (esNube()) return conCandado(repo, () => suscripcionDe(clienteAdmin(), data.claims.sub));
+  // Nube: plan Gratis o Pro (la suscripción se lee con la llave secreta y TU user_id); ver lib/candado.ts
+  if (esNube()) {
+    const cuenta = data.claims.sub;
+    // Piloto: «usó la app hoy» (una vez al día) y la primera vez al día que topa un límite (sin correo ni nombre)
+    await registrarActividad(clienteAdmin, cuenta);
+    return conPlan(repo, () => suscripcionDe(clienteAdmin(), cuenta), undefined, (recurso) => registrar(clienteAdmin(), cuenta, "limite", { recurso }));
+  }
   return repo;
 });
 
@@ -28,4 +35,11 @@ export const correoActual = cache(async (): Promise<string | null> => {
   const db = await clienteServidor();
   const { data } = await db.auth.getClaims();
   return (data?.claims?.email as string | undefined) ?? null;
+});
+
+// Plan de la sesión: en tu versión propia (y en la demostración) todo está incluido; en Nube, Gratis o Pro
+export const planActual = cache(async (): Promise<Plan> => {
+  if (!esNube() || !supabaseConfigurado()) return "pro";
+  const repo = (await obtenerRepo()) as Repo & { plan?: () => Promise<Plan> };
+  return repo.plan ? repo.plan() : "pro";
 });

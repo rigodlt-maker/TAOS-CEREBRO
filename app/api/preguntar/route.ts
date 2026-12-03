@@ -15,7 +15,9 @@ export async function POST(req: Request) {
       try {
         for await (const parte of preguntar(repo, limpia)) control.enqueue(codificador.encode(parte));
       } catch (e) {
-        control.enqueue(codificador.encode(`\n\nOcurrió un error: ${(e as Error).message}`));
+        // Límite del plan o freno contra el spam: el mensaje ya viene en palabras sencillas
+        const m = (e as Error).message;
+        control.enqueue(codificador.encode(/^🔒|^Espera unos segundos/.test(m) ? m : `\n\nOcurrió un error: ${m}`));
       }
       control.close();
     },

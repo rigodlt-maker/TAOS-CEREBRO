@@ -33,7 +33,10 @@ export interface Repo {
   notas(): Promise<Nota[]>;
   guardarNota(n: { id?: string; titulo: string; contenido: string; categoria: string }): Promise<void>;
   borrarNota(id: string): Promise<void>;
-  guardarPregunta(pregunta: string, respuesta: string, citas: Cita[]): Promise<void>;
+  // La pregunta se aparta ANTES de contestar (en Nube, ahí se revisan el límite del plan y el freno contra el spam)
+  // y se completa con la respuesta al terminar. tipo «dato» = tus datos (CURP, RFC…): no cuenta para el límite.
+  reservarPregunta(pregunta: string, tipo: "abierta" | "dato"): Promise<string>;
+  completarPregunta(id: string, respuesta: string, citas: Cita[]): Promise<void>;
   preguntas(limite?: number): Promise<Pregunta[]>;
   // Notificaciones push de esta app (la tabla es compartida con las otras apps TAOS)
   suscripcionesPush(): Promise<SuscripcionPush[]>;

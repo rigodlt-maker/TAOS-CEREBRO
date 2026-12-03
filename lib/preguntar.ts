@@ -30,16 +30,18 @@ const sinCitas = (citas: Cita[]) => !citas.some((c) => c.documento_id);
 // Busca, arma la respuesta (reglas o IA) y la entrega por partes (streaming). Al final la guarda en el historial.
 export async function* preguntar(repo: Repo, pregunta: string): AsyncGenerator<string> {
   const hoy = hoyEnMexico();
+  // Se aparta antes de contestar: si llegaste al límite del plan (o preguntaste hace 2 segundos), no se contesta
+  const dato = datoPedido(pregunta);
+  const id = await repo.reservarPregunta(pregunta, dato ? "dato" : "abierta");
   const [todos, notas] = await Promise.all([repo.documentos(), repo.notas()]);
 
   // "¿Cuál es mi RFC?": el dato exacto, sacado del texto de tus documentos
-  const dato = datoPedido(pregunta);
   if (dato) {
     const listos = todos.filter((d) => d.estado_procesamiento === "listo");
     const r = responderDato(dato, listos, await repo.paginasDe(listos.map((d) => d.id)));
     const texto = r.texto + avisoParcial(consultados(r.citas, listos), todos, sinCitas(r.citas));
     for (const trozo of texto.match(/[\s\S]{1,24}/g) ?? []) yield trozo;
-    await repo.guardarPregunta(pregunta, texto, r.citas);
+    await repo.completarPregunta(id, texto, r.citas);
     return;
   }
 
@@ -47,7 +49,7 @@ export async function* preguntar(repo: Repo, pregunta: string): AsyncGenerator<s
   const tarjeta = respuestaTarjetas(pregunta, await repo.tarjetasAdministrador(), hoy);
   if (tarjeta) {
     for (const trozo of tarjeta.match(/[\s\S]{1,24}/g) ?? []) yield trozo;
-    await repo.guardarPregunta(pregunta, tarjeta, []);
+    await repo.completarPregunta(id, tarjeta, []);
     return;
   }
 
@@ -56,7 +58,7 @@ export async function* preguntar(repo: Repo, pregunta: string): AsyncGenerator<s
   if (general) {
     const texto = general.texto + avisoParcial(consultados(general.citas, todos), todos, sinCitas(general.citas));
     for (const trozo of texto.match(/[\s\S]{1,24}/g) ?? []) yield trozo;
-    await repo.guardarPregunta(pregunta, texto, general.citas);
+    await repo.completarPregunta(id, texto, general.citas);
     return;
   }
 
@@ -111,5 +113,5 @@ export async function* preguntar(repo: Repo, pregunta: string): AsyncGenerator<s
     texto += aviso;
     for (const trozo of aviso.match(/[\s\S]{1,24}/g) ?? []) yield trozo;
   }
-  await repo.guardarPregunta(pregunta, texto, citas);
+  await repo.completarPregunta(id, texto, citas);
 }

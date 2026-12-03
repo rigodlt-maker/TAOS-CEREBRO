@@ -8,7 +8,11 @@ import { TODOS, type Marca } from "./mis-documentos";
 import { camposVacios } from "./extraer";
 import { procesarTexto } from "./procesar";
 import { releer } from "./releer";
-import { obtenerRepo } from "./sesion";
+import { obtenerRepo, planActual } from "./sesion";
+import { MB_ARCHIVO } from "./planes";
+import { registrar } from "./piloto";
+import { clienteAdmin } from "./supabase/admin";
+import { esNube } from "./modo";
 import { clienteServidor } from "./supabase/servidor";
 import { CATEGORIAS, type Categoria, type Ficha, type Pagina, type Resultado } from "./tipos";
 
@@ -23,8 +27,23 @@ function nombreSeguro(nombre: string): string {
 }
 
 // 1) Registra el documento y devuelve a dónde subir el archivo (URL firmada de un solo uso)
-export async function prepararSubida(nombre: string, tipo: string): Promise<{ id: string; ruta: string | null; token: string | null } | { error: string }> {
+// Nube: tamaño máximo por archivo según tu plan (Gratis 20 MB, Pro 50 MB). En tu versión propia, 50 MB como siempre.
+async function topeMb(): Promise<number> {
+  return MB_ARCHIVO[await planActual()];
+}
+const mensajeTamano = (mb: number) =>
+  mb === MB_ARCHIVO.gratis ? `🔒 En Gratis cada archivo puede pesar hasta ${mb} MB (Pro: ${MB_ARCHIVO.pro} MB). Puedes probar Pro 7 días gratis en Cuenta › Tu plan.` : `El archivo pesa más de ${mb} MB.`;
+
+export async function prepararSubida(nombre: string, tipo: string, tamano = 0): Promise<{ id: string; ruta: string | null; token: string | null } | { error: string }> {
   try {
+    const mb = await topeMb();
+    if (tamano > mb * 1024 * 1024) {
+      if (esNube() && mb === MB_ARCHIVO.gratis) {
+        const { data } = await (await clienteServidor()).auth.getClaims();
+        if (typeof data?.claims?.sub === "string") await registrar(clienteAdmin(), data.claims.sub, "limite", { recurso: "mb_archivo" });
+      }
+      return { error: mensajeTamano(mb) };
+    }
     const repo = await obtenerRepo();
     if (repo.modo === "demo") return { id: await repo.crearDocumento({ nombre, ruta_storage: null, tipo_archivo: tipo }), ruta: null, token: null };
     const db = await clienteServidor();
@@ -43,6 +62,22 @@ export async function prepararSubida(nombre: string, tipo: string): Promise<{ id
 // parcial: si no se pudo leer todo (S18), se guarda el aviso junto al documento para que se vea en su ficha
 export async function procesarDocumento(id: string, nombre: string, paginas: Pagina[], parcial: string | null = null): Promise<Resultado> {
   const repo = await obtenerRepo();
+  // Nube: se revisa el tamaño REAL del archivo ya subido (no el que dijo el navegador); si pasa el tope de tu plan,
+  // se quita el archivo y su registro
+  if (esNube()) {
+    const doc = await repo.documento(id).catch(() => null);
+    const ruta = doc?.ruta_storage;
+    if (ruta) {
+      const carpeta = ruta.slice(0, ruta.lastIndexOf("/"));
+      const { data } = await (await clienteServidor()).storage.from(BUCKET).list(carpeta, { search: ruta.slice(ruta.lastIndexOf("/") + 1) });
+      const bytes = Number((data?.[0]?.metadata as { size?: number } | undefined)?.size ?? 0);
+      const mb = await topeMb();
+      if (bytes > mb * 1024 * 1024) {
+        await repo.borrarDocumento(id).catch(() => {});
+        return { ok: false, mensaje: mensajeTamano(mb) } as Resultado;
+      }
+    }
+  }
   // Los topes y el aviso de lectura parcial se aplican en procesarTexto (S18-T): aquí no se recorta en silencio
   const r = await procesarTexto(repo, id, nombre, Array.isArray(paginas) ? paginas : [], parcial ? String(parcial) : null);
   revalidatePath("/", "layout");

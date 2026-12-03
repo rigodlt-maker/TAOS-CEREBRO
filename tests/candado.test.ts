@@ -1,60 +1,38 @@
-// Nube F4 · Sin suscripción vigente: solo lectura (ver, descargar y borrar la cuenta sí; guardar cambios no)
+// TAOS Nube · Planes en Segundo Cerebro: sin suscripción eres Gratis y SÍ guardas (ya no hay «solo lectura»); los avisos
+// de límite de la base se traducen a palabras sencillas y se avisa (para el piloto) cuando alguien topa uno.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { conCandado, escribe } from "../lib/candado";
-import type { Suscripcion } from "../lib/suscripcion";
+import { conPlan } from "../lib/candado";
 
-const AHORA = Date.parse("2026-11-28T12:00:00Z");
+const AHORA = Date.parse("2026-12-02T12:00:00Z");
 
-function repoFalso() {
+test("Gratis guarda; los límites de la base salen en palabras sencillas y se avisan; otros errores pasan igual", async () => {
+  const topes: string[] = [];
   const llamadas: string[] = [];
   const repo = {
-    modo: "supabase" as const,
-    async cuentas() {
-      llamadas.push("cuentas");
-      return [1, 2];
-    },
-    async crearCuenta() {
-      llamadas.push("crearCuenta");
-    },
-    async borrarMovimiento() {
-      llamadas.push("borrarMovimiento");
-    },
-    async guardarSuscripcionPush() {
-      llamadas.push("guardarSuscripcionPush");
-    },
+    async crearDocumento() { llamadas.push("crearDocumento"); return "d1"; },
+    async guardarNota() { throw new Error("Error de base de datos: TAOS_LIMITE:notas"); },
+    async reservarPregunta() { throw new Error("Error de base de datos: TAOS_LIMITE:preguntas_mes"); },
+    async completarPregunta() { throw new Error("Error de base de datos: TAOS_ESPERA:preguntas"); },
+    async editarDocumento() { throw new Error("TAOS_SOLO_LECTURA:documentos"); },
+    async otro() { throw new Error("se cayó la red"); },
   };
-  return { repo, llamadas };
-}
-
-test("qué cuenta como «guardar cambios»", () => {
-  for (const m of ["crearCuenta", "editarMeta", "borrarMovimiento", "insertarMovimientos", "guardarPerfil", "marcarHormiga", "moverImportacion"]) assert.equal(escribe(m), true, m);
-  for (const m of ["cuentas", "movimientos", "perfil", "contarPorRevisar", "guardarSuscripcionPush", "borrarSuscripcionPush"]) assert.equal(escribe(m), false, m);
+  const r = conPlan(repo, async () => null, () => AHORA, (x) => void topes.push(x));
+  assert.equal(await r.plan(), "gratis");
+  assert.equal(await r.crearDocumento(), "d1");
+  await assert.rejects(r.guardarNota(), /hasta 50 notas/);
+  await assert.rejects(r.reservarPregunta(), (e: Error) => /5 preguntas al mes/.test(e.message) && /CURP, RFC/.test(e.message) && !/TAOS_/.test(e.message));
+  await assert.rejects(r.completarPregunta(), (e: Error) => /^Espera unos segundos/.test(e.message));
+  await assert.rejects(r.editarDocumento(), /fuera del plan Gratis: lo puedes ver y borrar/);
+  await assert.rejects(r.otro(), /se cayó la red/);
+  assert.deepEqual(llamadas, ["crearDocumento"]);
+  assert.deepEqual(topes, ["notas", "preguntas_mes"]);
 });
 
-test("sin suscripción: leer sí, guardar no (con el mensaje para empezar los 7 días gratis); con suscripción activa, todo", async () => {
-  const sin = repoFalso();
-  const r = conCandado(sin.repo, async () => null, () => AHORA);
-  assert.deepEqual(await r.cuentas(), [1, 2]);
-  assert.equal(r.modo, "supabase");
-  await assert.rejects(r.crearCuenta(), /7 días gratis/);
-  await assert.rejects(r.borrarMovimiento(), /7 días gratis/);
-  await r.guardarSuscripcionPush(); // las notificaciones siempre se pueden activar
-  assert.deepEqual(sin.llamadas, ["cuentas", "guardarSuscripcionPush"]);
-
-  const con = repoFalso();
+test("Pro: una sola consulta de la suscripción por petición", async () => {
   let consultas = 0;
-  const activa: Suscripcion = { estado: "activa", vence: "2026-12-28T00:00:00Z" };
-  const r2 = conCandado(con.repo, async () => (consultas++, activa), () => AHORA);
-  await r2.crearCuenta();
-  await r2.borrarMovimiento();
-  assert.deepEqual(con.llamadas, ["crearCuenta", "borrarMovimiento"]);
-  assert.equal(consultas, 1, "una sola consulta por petición");
-});
-
-test("suscripción vencida o pausada: solo lectura, con su mensaje", async () => {
-  const v = repoFalso();
-  await assert.rejects(conCandado(v.repo, async () => ({ estado: "vencida", vence: null }), () => AHORA).crearCuenta(), /terminó/);
-  await assert.rejects(conCandado(v.repo, async () => ({ estado: "pausada", vence: null }), () => AHORA).crearCuenta(), /pausa/);
-  assert.deepEqual(v.llamadas, []);
+  const r = conPlan({ async crearDocumento() { return "d"; } }, async () => (consultas++, { estado: "activa" as const, vence: null }), () => AHORA);
+  await r.crearDocumento();
+  assert.equal(await r.plan(), "pro");
+  assert.equal(consultas, 1);
 });

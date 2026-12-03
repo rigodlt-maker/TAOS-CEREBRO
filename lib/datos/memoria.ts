@@ -135,8 +135,14 @@ export function repoMemoria(): Repo {
     async borrarNota(notaId) {
       e.notas = e.notas.filter((n) => n.id !== notaId);
     },
-    async guardarPregunta(pregunta, respuesta, citas) {
-      e.preguntas.unshift({ id: id(), pregunta, respuesta, documentos_citados: citas, created_at: new Date().toISOString() });
+    async reservarPregunta(pregunta) {
+      const nueva = { id: id(), pregunta, respuesta: "", documentos_citados: [] as Pregunta["documentos_citados"], created_at: new Date().toISOString() };
+      e.preguntas.unshift(nueva);
+      return nueva.id;
+    },
+    async completarPregunta(preguntaId, respuesta, citas) {
+      const p = e.preguntas.find((x) => x.id === preguntaId);
+      if (p) Object.assign(p, { respuesta, documentos_citados: citas });
     },
     async preguntas(limite = 20) {
       return e.preguntas.slice(0, limite);

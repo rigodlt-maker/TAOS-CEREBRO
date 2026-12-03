@@ -17,7 +17,7 @@ export async function GET(req: Request) {
   const hoy = hoyEnMexico();
   const prueba = new URL(req.url).searchParams.has("prueba");
   // Nube F1: lo mismo para cada usuario (en modo propia, solo el dueño); si a uno le falla, los demás siguen
-  const r = await porCadaUsuario((repo, u) => revisarA(repo, u, hoy, prueba));
+  const r = await porCadaUsuario((repo, u) => revisarA(repo, u, hoy, prueba), { soloPro: true }); // Nube: avisos de vencimiento solo para Pro
   return NextResponse.json({ ok: true, hoy, usuarios: r.usuarios, fallas: r.fallas, enviados: r.resultados.flat() });
 }
 

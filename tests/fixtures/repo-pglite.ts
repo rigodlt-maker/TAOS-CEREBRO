@@ -61,8 +61,12 @@ export async function repoDePrueba(): Promise<Repo & { historial: { pregunta: st
       const r = await db.query<{ id: string }>("insert into notes (titulo, contenido) values ($1, $2) returning id", [n.titulo, n.contenido]);
       notas.push({ id: r.rows[0].id, titulo: n.titulo, contenido: n.contenido, categoria: n.categoria, created_at: new Date().toISOString() });
     },
-    async guardarPregunta(pregunta: string, respuesta: string, citas: Cita[]) {
-      historial.push({ pregunta, respuesta, citas });
+    async reservarPregunta(pregunta: string) {
+      historial.push({ pregunta, respuesta: "", citas: [] });
+      return String(historial.length - 1);
+    },
+    async completarPregunta(id: string, respuesta: string, citas: Cita[]) {
+      Object.assign(historial[Number(id)], { respuesta, citas });
     },
     // Tarjetas inventadas de Administrador Tao (mismo Supabase)
     async tarjetasAdministrador() {

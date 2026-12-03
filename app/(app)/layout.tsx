@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { AvisoSuscripcion } from "@/components/aviso-suscripcion";
+import { AvisoUso } from "@/components/plan-uso";
 import { redirect } from "next/navigation";
 import { estadoBD } from "@/lib/configuracion";
 import { Actualizacion } from "@/components/taos/actualizacion";
@@ -58,6 +59,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
       )}
       <Actualizacion repo="taos-cerebro" />
       <AvisoSuscripcion />
+      <AvisoUso />
       <main>{children}</main>
       <Suspense>
         <Recorrido pasos={RECORRIDO} />

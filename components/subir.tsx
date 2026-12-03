@@ -27,7 +27,7 @@ export function Subir() {
   async function procesar(archivo: File, clave: string) {
     if (archivo.size > MAX_MB * 1024 * 1024) return actualizar(clave, { paso: `Pesa más de ${MAX_MB} MB`, fin: "error" });
     actualizar(clave, { paso: "Subiendo…" });
-    const prep = await prepararSubida(archivo.name, archivo.type || "application/octet-stream");
+    const prep = await prepararSubida(archivo.name, archivo.type || "application/octet-stream", archivo.size);
     if ("error" in prep) return actualizar(clave, { paso: prep.error, fin: "error" });
     actualizar(clave, { id: prep.id });
 

@@ -50,7 +50,7 @@ export async function POST(req: Request) {
   try {
     repoEnvio = await repoDelEnvio(req);
   } catch (e) {
-    if (e instanceof SinSuscripcion) return Response.json({ ok: false, error: "Tu suscripción de TAOS no está activa: por ahora no se registra nada nuevo." }, { status: 402 });
+    if (e instanceof SinSuscripcion) return Response.json({ ok: false, error: "Sincronizar con Google Drive es de TAOS Pro: con el plan Gratis no se registra nada nuevo." }, { status: 402 });
   }
   if (!repoEnvio) return Response.json({ ok: false, error: "La clave no coincide" }, { status: 401 });
   const cuerpo = (await req.json().catch(() => null)) as { accion?: string; archivos?: Partial<ArchivoDrive>[]; total?: number; archivo?: Partial<ContenidoDrive> } | null;

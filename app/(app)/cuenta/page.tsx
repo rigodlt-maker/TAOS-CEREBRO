@@ -1,5 +1,6 @@
 import { ChevronRight, ClipboardCheck, FolderSync } from "lucide-react";
 import { MisDatos } from "@/components/mis-datos";
+import { TuPlan } from "@/components/plan-uso";
 import Link from "next/link";
 import { AvisosPush } from "@/components/avisos-push";
 import { TamanoLetra } from "@/components/taos/tamano-letra";
@@ -10,6 +11,7 @@ import { Titulo } from "@/components/taos/encabezado";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { releerDocumentos } from "@/lib/acciones";
 import { correoActual } from "@/lib/sesion";
+import { esNube } from "@/lib/modo";
 
 export default async function Cuenta() {
   const correo = await correoActual();
@@ -64,12 +66,13 @@ export default async function Cuenta() {
           Ver el tutorial otra vez
         </a>
         {/* Lo calcula scripts/integridad.cjs al publicar: sirve para soporte (pide captura de esta línea) */}
-        {process.env.NEXT_PUBLIC_TAOS_MODIFICADA && (
+        {process.env.NEXT_PUBLIC_TAOS_MODIFICADA && !esNube() && (
           <p className="mt-1 text-center text-xs text-muted-foreground">
             {process.env.NEXT_PUBLIC_TAOS_MODIFICADA === "1" ? "Versión modificada · sin soporte de TAOS" : "Versión original de TAOS ✓"}
           </p>
         )}
       </Card>
+      <TuPlan />
       <MisDatos />
       <Card id="contrasena" className="scroll-mt-24">
         <CardTitle className="mb-1">Contraseña</CardTitle>
